@@ -1,0 +1,171 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "Romanov availability",
+      "folder": "Romanov Observability",
+      "interval": "20s",
+      "rules": [
+        {
+          "uid": "romanov-target-down",
+          "title": "Monitoring Target Down",
+          "condition": "B",
+          "for": "15s",
+          "noDataState": "Alerting",
+          "execErrState": "Error",
+          "annotations": {
+            "summary": "A Prometheus scrape target is not responding."
+          },
+          "labels": {
+            "severity": "critical",
+            "practice": "romanov-pr6"
+          },
+          "isPaused": false,
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 120,
+                "to": 0
+              },
+              "datasourceUid": "romanov-prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "romanov-prometheus"
+                },
+                "editorMode": "code",
+                "expr": "up{job=~\"prometheus|node|cadvisor|postgres\"}",
+                "instant": true,
+                "range": false,
+                "refId": "A",
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        1
+                      ],
+                      "type": "lt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "refId": "B",
+                "type": "threshold"
+              }
+            }
+          ]
+        },
+        {
+          "uid": "romanov-postgres-down",
+          "title": "Catalog PostgreSQL Down",
+          "condition": "B",
+          "for": "15s",
+          "noDataState": "Alerting",
+          "execErrState": "Error",
+          "annotations": {
+            "summary": "The exporter cannot connect to catalogdb."
+          },
+          "labels": {
+            "severity": "critical",
+            "practice": "romanov-pr6"
+          },
+          "isPaused": false,
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 120,
+                "to": 0
+              },
+              "datasourceUid": "romanov-prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "romanov-prometheus"
+                },
+                "editorMode": "code",
+                "expr": "pg_up{job=\"postgres\"} or on(job,instance) (1 - up{job=\"postgres\"})",
+                "instant": true,
+                "range": false,
+                "refId": "A",
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        1
+                      ],
+                      "type": "lt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "refId": "B",
+                "type": "threshold"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

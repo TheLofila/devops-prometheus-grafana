@@ -1,0 +1,36 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 8s
+
+rule_files:
+  - /etc/prometheus/alerts/*.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["prometheus:9090"]
+        labels: {origin: "monitoring"}
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels: {origin: "docker-desktop-linux"}
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+        labels: {origin: "docker-desktop-linux"}
+    metric_relabel_configs:
+      # Keep container-series data only for the three projects in this lab.
+      - source_labels: [container_label_com_docker_compose_project]
+        regex: "thelofila-romanov-practice03|romanov-pr4-mattermost|romanov-pr6-monitoring"
+        target_label: lab_container
+        replacement: "true"
+      - source_labels: [__name__, lab_container]
+        regex: "container_.+;"
+        action: drop
+      - regex: "lab_container"
+        action: labeldrop
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+        labels: {database: "catalogdb", origin: "practice03"}

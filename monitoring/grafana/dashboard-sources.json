@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1860,
+    "revision": 46,
+    "original_sha256": "e58ddc5dc535d4c901f94da9648bc3e3d5ae7b6f78e98e185bce8b289961cea3",
+    "title": "Node Exporter Full",
+    "url": "https://grafana.com/grafana/dashboards/1860/"
+  },
+  {
+    "id": 21361,
+    "revision": 1,
+    "original_sha256": "a04f14ecefd1738e4158ad45c64928b02a9cbd919a786138740e3e78bc8aeb3e",
+    "title": "Docker - cAdvisor Compute Resources",
+    "url": "https://grafana.com/grafana/dashboards/21361/"
+  },
+  {
+    "id": 9628,
+    "revision": 8,
+    "original_sha256": "521bac34065bcadedf255fc384550ae0528e9a74e91b4475e583b6afe9c39cc7",
+    "title": "PostgreSQL Database",
+    "url": "https://grafana.com/grafana/dashboards/9628/"
+  }
+]

@@ -1,0 +1,24 @@
+groups:
+  - name: container-alerts
+    rules:
+      - alert: MonitoringTargetDown
+        expr: up{job=~"cadvisor|postgres"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "A metrics target is unavailable"
+          description: "{{ $labels.job }} at {{ $labels.instance }} failed scraping."
+      - alert: PostgresDown
+        expr: pg_up{job="postgres"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Catalog PostgreSQL cannot be reached"
+          description: "The exporter could not connect to {{ $labels.database }}."
+      - alert: PostgresManyConnections
+        expr: sum by (instance, database) (pg_stat_database_numbackends{job="postgres"}) > 50
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Catalog PostgreSQL has over 50 connections"
+          description: "{{ $labels.instance }} reports {{ $value }} connections."

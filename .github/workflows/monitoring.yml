@@ -1,0 +1,92 @@
+name: Deploy & Verify Monitoring Stack
+
+on:
+  push:
+    branches: [monitoring]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: romanov-pr6-monitoring
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: cmd
+
+env:
+  MONITORING_DEPLOY_ROOT: C:/Users/Miha/devops-prometheus-grafana
+  PROM_IMAGE: prom/prometheus:v2.53.0@sha256:075b1ba2c4ebb04bc3a6ab86c06ec8d8099f8fda1c96ef6d104d9bb1def1d8bc
+
+jobs:
+  monitoring:
+    if: github.repository == 'TheLofila/devops-prometheus-grafana' && github.ref == 'refs/heads/monitoring' && github.event.repository.private
+    runs-on: [self-hosted, Windows, X64, romanov-practice06]
+    timeout-minutes: 18
+    steps:
+      - name: Checkout trusted source code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Validate infrastructure prerequisites
+        run: node monitoring/ci/verify.cjs infra
+
+      - name: Validate Prometheus configuration
+        run: docker run --rm --entrypoint /bin/promtool --mount "type=bind,source=%GITHUB_WORKSPACE%\monitoring\prometheus,target=/etc/prometheus,readonly" %PROM_IMAGE% check config /etc/prometheus/prometheus.yml
+
+      - name: Validate Prometheus alert rules
+        run: docker run --rm --entrypoint /bin/promtool --mount "type=bind,source=%GITHUB_WORKSPACE%\monitoring\prometheus,target=/etc/prometheus,readonly" %PROM_IMAGE% check rules /etc/prometheus/alerts/nodes.yml /etc/prometheus/alerts/containers.yml
+
+      - name: Validate Docker Compose configuration
+        env:
+          PG_EXPORTER_PASSWORD: ${{ secrets.PG_EXPORTER_PASSWORD }}
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+          MATTERMOST_WEBHOOK: ${{ secrets.MATTERMOST_WEBHOOK }}
+        run: docker compose -f monitoring/docker-compose.monitoring.yml config -q
+
+      - name: Verify the stable deployment checkout
+        run: node monitoring/ci/verify.cjs deployment-source
+
+      - name: Capture inventory before deployment
+        run: node monitoring/ci/verify.cjs before
+
+      - name: Deploy monitoring stack
+        env:
+          PG_EXPORTER_PASSWORD: ${{ secrets.PG_EXPORTER_PASSWORD }}
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+          MATTERMOST_WEBHOOK: ${{ secrets.MATTERMOST_WEBHOOK }}
+        run: docker compose -f "%MONITORING_DEPLOY_ROOT%/monitoring/docker-compose.monitoring.yml" up -d --remove-orphans --wait
+
+      - name: Verify Prometheus targets
+        run: node monitoring/ci/verify.cjs targets
+
+      - name: Verify PostgreSQL exporter and host and container series
+        run: node monitoring/ci/verify.cjs pg
+
+      - name: Verify Grafana health and provisioned datasource
+        env:
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+        run: node monitoring/ci/verify.cjs grafana
+
+      - name: Verify dashboards and rules
+        env:
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+        run: node monitoring/ci/verify.cjs dashboards
+
+      - name: Collect safe diagnostics
+        run: |
+          node monitoring/ci/verify.cjs infra || exit /b 1
+          node monitoring/ci/verify.cjs after
+
+      - name: Save verification artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: monitoring-verification
+          path: artifacts/monitoring-verification.json
+          retention-days: 7
+
+      - name: Generate final summary
+        run: node monitoring/ci/verify.cjs summary
